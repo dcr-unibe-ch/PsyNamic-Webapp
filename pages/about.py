@@ -584,7 +584,7 @@ def about_layout():
                     dbc.AccordionItem(
                         title="What exactly do we mean by 'information extraction'?",
                         children=[
-                            "In PsyNamic, information extraction turns study titles and abstracts into structured data. For information that applies to the entire abstract, the model uses text classification. It assigns one or more labels from a predefined list, such as study type or the condition being studied. For details mentioned in many ways across abstracts, the model uses named entity recognition (NER). In NER, it identifies specific spans of text, like dosage."
+                            "In PsyNamic, information extraction turns study titles and abstracts into structured data. For information that applies to the entire abstract, the model uses text classification. It assigns one or more labels from a predefined list, such as study type or the condition being studied. A study counts as \"Unknown\" for an item, such as age or regimen, only if no other label was assigned for that item. For details mentioned in many ways across abstracts, the model uses named entity recognition (NER). In NER, it identifies specific spans of text, like dosage."
                         ]
                     ),
 

@@ -12,15 +12,15 @@ from pathlib import Path
 import pandas as pd
 from dotenv import load_dotenv
 from sqlalchemy import and_, case, create_engine, extract, func, or_, tuple_
-from sqlalchemy.orm import load_only, sessionmaker
-from sqlalchemy.sql import select
+from sqlalchemy.orm import aliased, load_only, sessionmaker
+from sqlalchemy.sql import select, union_all
 
 from data.helper import format_author_citation
 from style.colors import get_color_mapping
 
 from .dosage_norm import normalize_relative_weight_dosages, to_mg
 from .models import (BatchRetrieval, DosageNormalization, NerTag, Paper,
-                     Prediction)
+                     Prediction as PredictionTable)
 
 load_dotenv()
 
@@ -64,6 +64,33 @@ LABEL_ORDER = {
     ]
     for entry in MODEL_CONFIG
 }
+
+UNKNOWN_LABEL = "Unknown"
+
+
+def _predictions_with_unknown_rule():
+    """Prediction rows where "Unknown" counts only if no other label was assigned for that task.
+
+    The database keeps every predicted label, and with the tuned (low) thresholds "Unknown" is often
+    predicted next to a specific label (e.g. "Adult" + "Unknown").
+    """
+    other = aliased(PredictionTable)
+    has_other_label = (
+        select(other.id)
+        .where(
+            other.paper_id == PredictionTable.paper_id,
+            other.task == PredictionTable.task,
+            other.label != UNKNOWN_LABEL,
+        )
+        .exists()
+    )
+    return union_all(
+        select(PredictionTable).where(PredictionTable.label != UNKNOWN_LABEL),
+        select(PredictionTable).where(PredictionTable.label == UNKNOWN_LABEL, ~has_other_label),
+    ).subquery("prediction_unknown_rule")
+
+
+Prediction = aliased(PredictionTable, _predictions_with_unknown_rule())
 
 
 def _study_protocol_subquery():
