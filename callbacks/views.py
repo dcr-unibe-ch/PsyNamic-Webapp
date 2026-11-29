@@ -6,7 +6,7 @@ from style.colors import get_color_mapping
 
 
 def _build_insight_figure_and_ids(pathname: str, include_study_protocols: bool):
-    if pathname == "/insights/evidence-strength":
+    if pathname == "/insights/evidence-volume":
         task = "Study Type"
         labels = [
             "Randomized-controlled trial (RCT)",

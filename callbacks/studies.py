@@ -13,7 +13,7 @@ from data.queries import get_filtered_study_ids, get_ids
 # callback writes drive this one instead.
 _SELF_MANAGED_TOGGLE_PATHNAMES = {
     "/insights/dosage",
-    "/insights/evidence-strength",
+    "/insights/evidence-volume",
     "/insights/efficacy-safety",
     "/insights/long-term",
     "/insights/sex-bias",

@@ -134,7 +134,7 @@ def rct_view() -> html.Div:
         A Dash html.Div component with RCT frequency visualization and study lists.
     """
     title = (
-        "Assessing evidence strength: How many Randomized Controlled Trials (RCTs) "
+        "Assessing evidence volume: How many Randomized Controlled Trials (RCTs) "
         "and Systematic Reviews are there per substance?"
     )
     task = "Study Type"

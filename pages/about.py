@@ -377,7 +377,7 @@ def about_layout():
                         children=[
                             html.P("Insights provides predefined views for common evidence questions:"),
                             html.Ul([
-                                html.Li("Evidence Strength: Compare number of randomized-controlled trials and systematic reviews by substance."),
+                                html.Li("Evidence Volume: Compare number of randomized-controlled trials and systematic reviews by substance."),
                                 html.Li("Efficacy & Safety: See how frequently efficacy and safety endpoints are being studied for each substance."),
                                 html.Li("Long-term Effects: Inspect cross-sectional and longitudinal evidence by substance."),
                                 html.Li("Sex Bias: Explore participant sex distribution across substances."),

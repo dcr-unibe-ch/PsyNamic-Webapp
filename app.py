@@ -149,7 +149,7 @@ def display_page(pathname: str):
         else:
             return content_layout([home_layout()])
     elif pathname.startswith('/insights'):
-        if pathname == '/insights/evidence-strength':
+        if pathname == '/insights/evidence-volume':
             return content_layout([rct_view()])
         elif pathname == '/insights/efficacy-safety':
             return content_layout([efficacy_safety_view()])

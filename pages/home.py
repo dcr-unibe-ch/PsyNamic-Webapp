@@ -6,8 +6,8 @@ from data.queries import get_study_count, get_latest_retrieval_date
 
 def home_layout():
     insight_views = [
-        ("Evidence Strength", "/insights/evidence-strength",
-         "Assessing evidence strength: How many Randomized Controlled Trials (RCTs) and Systematic Reviews are there per substance?"),
+        ("Evidence Volume", "/insights/evidence-volume",
+         "Assessing evidence volume: How many Randomized Controlled Trials (RCTs) and Systematic Reviews are there per substance?"),
         ("Efficacy & Safety", "/insights/efficacy-safety",
          "Effectiveness and safety: Is there enough studies measuring efficacy and safety endpoints per substance?"),
         ("Long-term Effects", "/insights/long-term",

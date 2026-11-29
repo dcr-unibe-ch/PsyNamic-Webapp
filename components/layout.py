@@ -47,8 +47,8 @@ def header_layout() -> dbc.Navbar:
                             dbc.DropdownMenu(
                                 children=[
                                     dbc.DropdownMenuItem(
-                                        "Evidence Strength",
-                                        href="/insights/evidence-strength"
+                                        "Evidence Volume",
+                                        href="/insights/evidence-volume"
                                     ),
                                     dbc.DropdownMenuItem(
                                         "Efficacy & Safety Endpoints",

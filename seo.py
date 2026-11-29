@@ -1,7 +1,15 @@
-from flask import Response
+from flask import Response, redirect, request
 
 
 def register_seo_routes(server):
+    # "Evidence Strength" -> "Evidence Volume" 
+    # Permanently redirect the old URL so bookmarks and search-engine links keep working.
+    @server.route("/insights/evidence-strength")
+    def evidence_strength_redirect():
+        target = "/insights/evidence-volume"
+        if request.query_string:
+            target += "?" + request.query_string.decode()
+        return redirect(target, code=301)
 
     @server.route("/robots.txt")
     def robots():
@@ -22,7 +30,7 @@ Sitemap: https://psynamic.dcr.unibe.ch/sitemap.xml
             "https://psynamic.dcr.unibe.ch/explore/search",
             "https://psynamic.dcr.unibe.ch/explore/dual-task",
             "https://psynamic.dcr.unibe.ch/explore/filter",
-            "https://psynamic.dcr.unibe.ch/insights/evidence-strength",
+            "https://psynamic.dcr.unibe.ch/insights/evidence-volume",
             "https://psynamic.dcr.unibe.ch/insights/efficacy-safety",
             "https://psynamic.dcr.unibe.ch/insights/long-term",
             "https://psynamic.dcr.unibe.ch/insights/sex-bias",
