@@ -537,7 +537,7 @@ def about_layout():
                         children=[
                             html.P("The models were trained using a manually annotated dataset. In January 2024, a comprehensive literature search was conducted across multiple databases, including Embase, Medline, Cochrane Trials (CENTRAL), PsycInfo, Scopus, to identify studies on psychedelic therapies."),
                             html.P("Approximately 5,600 studies were manually screened for relevance. These studies were used to train a model that classifies publications as relevant or irrelevant. From the relevant studies, around 960 were randomly selected and manually annotated in detail by at least two medical professionals to ensure annotation quality."),
-                            html.P("The annotated dataset was then split into training, validation, and test sets. For each information extraction task, a separate BERT-based model was fine-tuned using the training data and evaluated on the test set. Multiple biomedical variants of BERT were compared for each task, and the best-performing model was selected.")
+                            html.P("The annotated dataset was then split into training, validation, and test sets. For each task, several biomedical variants of BERT were fine-tuned on the training data, and the variant that performed best on the validation set was selected. For tasks where a study can have several labels (e.g., multiple substances), the decision threshold was also tuned on the validation set. The test set was used only once, to evaluate the selected models with their final thresholds.")
                         ]
                     ),
 
@@ -547,9 +547,10 @@ def about_layout():
                             html.Div(
                                 children=[
                                     html.P(
-                                        "The models show good performance across a range of tasks, with F1-scores "
-                                        "typically above 0.80 for key information extraction tasks. The figure below "
-                                        "shows the F1-score of the best performing model per task as measured on the test set."
+                                        "The models show good performance across a range of tasks, with a median "
+                                        "F1-score of 0.84 across the 16 information extraction tasks. The figure below "
+                                        "shows, for each task, the test-set F1-score of the selected model at its final "
+                                        "decision threshold, with 95% confidence intervals."
                                     ),
                                     html.P([
                                         "Some tasks operate at the abstract level, assigning labels to an entire title "
