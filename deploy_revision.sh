@@ -33,7 +33,8 @@
 #   start     start the webapp again
 #   olddata   delete all files from the automated weekly fetches so far (data/pubmed_fetch_results,
 #             data/predictions, data/relevant_studies); synced to the Research Storage first
-#   fetchdate append 2026/10/31 to data/last_data_fetch.txt (weekly fetch continues from the cutoff)
+#   fetchdate replace data/last_data_fetch.txt with 2026/10/31 (weekly fetch continues from the cutoff;
+#             the old file is copied to $BACKUP_DIR)
 #   pipeline  run the weekly pipeline once now (fetches and predicts Nov 2026 with the new models)
 #
 # Backups, snapshot and a log of this run go to $BACKUP_DIR (default: ~/psynamic_backups),
@@ -353,9 +354,11 @@ step_fetchdate() {
         ok "last line is already $CUTOFF"
         return 0
     fi
-    echo "    last line now: $last -> appending $CUTOFF"
-    if [[ -w "$f" ]]; then echo "$CUTOFF" >> "$f"; else echo "$CUTOFF" | sudo tee -a "$f" > /dev/null; fi
-    tail -n 3 "$f" | sed 's/^/    /'
+    # The pipeline only reads the last line, so the old history is not needed; keep a copy for rollback.
+    cp "$f" "$BACKUP_DIR/last_data_fetch_before_revision_${TS}.txt"
+    echo "    last line now: $last -> replacing the file with $CUTOFF (old file: $BACKUP_DIR/last_data_fetch_before_revision_${TS}.txt)"
+    if [[ -w "$f" ]]; then echo "$CUTOFF" > "$f"; else echo "$CUTOFF" | sudo tee "$f" > /dev/null; fi
+    sed 's/^/    /' "$f"
     ok "next pipeline run fetches PubMed from $CUTOFF onwards"
 }
 
