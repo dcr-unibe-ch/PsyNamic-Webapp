@@ -7,22 +7,26 @@
 #
 # Run on the server, from the repository root, AFTER pulling the latest code:
 #
-#     cd ~/PsyNamic-Webapp
+#     cd /home/sysadmin/PsyNamic-Webapp
 #     git status                 # note any local changes (e.g. data/last_data_fetch.txt)
 #     git pull --autostash       # keeps local changes; stop and ask if it reports a conflict
-#     ./deploy_revision.sh
 #
-# Without arguments, all steps run in order and the script asks before each one
-# (answer "n" to skip a step). A single step can be (re-)run with:
+# The pull does not change the running website (it loads its code at startup). Then three parts,
+# which can run at different times:
 #
-#     ./deploy_revision.sh <step>
+#     ./deploy_revision.sh download-models   # check, oldmodels, models          website keeps running
+#     ./deploy_revision.sh rebuild-app       # check, build, backup, rebuild,    website offline ~5-15 min
+#                                            #   verify, snapshot, start, olddata, fetchdate
+#     ./deploy_revision.sh run-pipeline      # check, pipeline                   ~1 h+, runs in the background
+#
+# A single step can be (re-)run with:  ./deploy_revision.sh <step>
 #
 # Steps:
 #   check     preflight checks, nothing is changed
 #   oldmodels delete the old models in pipeline/models/ to make room (on Hugging Face, tag submission-v1)
-#   backup    dump the live database (before anything is deleted)
-#   build     rebuild the web image (new page code)
 #   models    download the new models into pipeline/models/, verify checksums, load-test them
+#   build     rebuild the web image (new page code)
+#   backup    dump the live database (before anything is deleted)
 #   rebuild   DELETE the database and rebuild it from data/analysis/ (site is down until "start")
 #   verify    compare row counts with the reference rebuild (6,773 papers)
 #   snapshot  dump the rebuilt database = dataset at the 31 Oct 2026 cutoff
@@ -54,13 +58,14 @@ RESEARCH_STORAGE_DIR="/mnt/research_storage/psynamic_data_backup"
 
 BACKUP_DIR="${BACKUP_DIR:-$HOME/psynamic_backups}"
 TS="$(date +%Y%m%d_%H%M%S)"
-STEPS=(check oldmodels backup build models rebuild verify snapshot start olddata fetchdate pipeline)
+STEPS=(check oldmodels models build backup rebuild verify snapshot start olddata fetchdate pipeline)
+PART_DOWNLOAD_MODELS=(check oldmodels models)
+PART_REBUILD_APP=(check build backup rebuild verify snapshot start olddata fetchdate)
+PART_RUN_PIPELINE=(check pipeline)
 FETCH_DIRS=(data/pubmed_fetch_results data/predictions data/relevant_studies)
+MODEL_FILES=(config.json model.safetensors special_tokens_map.json tokenizer_config.json tokenizer.json vocab.txt)
 
 cd "$(dirname "$(readlink -f "$0")")"
-mkdir -p "$BACKUP_DIR"
-LOG="$BACKUP_DIR/deploy_revision_${TS}.log"
-exec > >(tee -a "$LOG") 2>&1
 
 # ----------------------------------------------------------------------------- helpers
 say()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
@@ -132,6 +137,15 @@ old_model_dirs() {  # folders in pipeline/models/ that model_paths.json does not
     done
 }
 
+missing_models() {  # model_paths.json entries whose files are not (all) in pipeline/models/
+    local p f
+    for p in $(grep -oE '"models/[^"]+"' pipeline/model_paths.json | tr -d '"'); do
+        for f in "${MODEL_FILES[@]}"; do
+            [[ -f "pipeline/$p/$f" ]] || { echo "$p"; break; }
+        done
+    done
+}
+
 # ----------------------------------------------------------------------------- steps
 step_check() {
     say "Preflight checks (nothing is changed)"
@@ -169,6 +183,14 @@ step_check() {
     if (( free_gb + ${old_gb:-0} < MIN_FREE_GB )); then
         warn "even after deleting the old models only ~$((free_gb + ${old_gb:-0})) GB free, ${MIN_FREE_GB} GB needed (new models ~8.3 GB + image + dumps). Free space first ('docker system df' shows what Docker uses) or ask Vera."
     fi
+    local missing n_models
+    missing="$(missing_models)"
+    n_models="$(grep -c '"model_path"' pipeline/model_paths.json)"
+    if [[ -z "$missing" ]]; then
+        ok "all ${n_models} new models are in pipeline/models/"
+    else
+        echo "    new models not downloaded yet: $(wc -l <<<"$missing") of ${n_models}"
+    fi
 
     if docker compose ps --status running --services 2>/dev/null | grep -qx db; then
         ok "live database has $(db_query 'select count(*) from paper') papers"
@@ -196,7 +218,7 @@ step_build() {
     # Only the web image contains code (pages, callbacks, ...). The pipeline/db_init images only hold
     # the (unpinned) Python requirements and run_pipeline.sh, both unchanged, so they are not rebuilt.
     say "Rebuilding the web image"
-    docker compose build web
+    docker compose build web || die "building the web image failed (see above); the website still runs the old version"
     ok "web image built"
 }
 
@@ -227,9 +249,11 @@ step_rebuild() {
     echo "    Latest backup: $b"
     echo "    This DELETES the live database (Docker volume db_data) and rebuilds it."
     echo "    The website is offline from now until the 'start' step (~5-15 min)."
+    local m; m="$(missing_models)"
+    [[ -z "$m" ]] || warn "$(wc -l <<<"$m") new models are not downloaded yet. The website works without them, but the weekly pipeline needs them: run './deploy_revision.sh download-models' before Wednesday 18:00."
     local reply
     read -r -p "    Type 'yes' to continue: " reply
-    [[ "$reply" == "yes" ]] || { echo "    Not confirmed; stopping. Run it later with: ./deploy_revision.sh rebuild"; exit 1; }
+    [[ "$reply" == "yes" ]] || { echo "    Not confirmed; stopping. Nothing was deleted. Start again later with: ./deploy_revision.sh rebuild-app"; exit 1; }
 
     docker compose down -v --remove-orphans
     docker compose up -d db
@@ -353,13 +377,18 @@ step_oldmodels() {
 step_pipeline() {
     say "Running the weekly pipeline once (fetch since ${CUTOFF}, predict with the new models, populate)"
     [[ "$(tail -n 1 data/last_data_fetch.txt | tr -d '[:space:]')" == "$CUTOFF" ]] \
-        || die "data/last_data_fetch.txt does not end with $CUTOFF - run './deploy_revision.sh fetchdate' first"
+        || die "data/last_data_fetch.txt does not end with $CUTOFF - run './deploy_revision.sh rebuild-app' first"
+    [[ -z "$(missing_models)" ]] \
+        || die "new models missing in pipeline/models/ - run './deploy_revision.sh download-models' first"
     local d
     for d in "${FETCH_DIRS[@]}"; do mkdir -p "$d" 2>/dev/null || sudo mkdir -p "$d"; done
+    docker compose up -d db > /dev/null
+    wait_for_db
     local before; before="$(db_query 'select count(*) from paper')"
     docker compose up -d pipeline
-    echo "    Started. Follow it with:  docker compose logs -f pipeline   (log files: pipeline/log/)"
-    if confirm "Wait here until it has finished (~15-60 min)?"; then
+    echo "    Started; it keeps running in the background, also if you log out."
+    echo "    Follow it with:  docker compose logs -f pipeline   (log files: pipeline/log/)"
+    if confirm "Wait here until it has finished (~1 h or more)?"; then
         local code; code="$(docker wait webapp_pipeline)"
         local after; after="$(db_query 'select count(*) from paper')"
         if [[ "$code" == "0" ]]; then
@@ -371,24 +400,42 @@ step_pipeline() {
 }
 
 # ----------------------------------------------------------------------------- main
-run_step() { "step_$1"; }
+usage() {
+    cat <<EOF
+Usage: ./deploy_revision.sh <part or step> ...
 
-if [[ $# -gt 0 ]]; then
-    for s in "$@"; do
-        [[ " ${STEPS[*]} " == *" $s "* ]] || { echo "Unknown step '$s'. Steps: ${STEPS[*]}"; exit 2; }
-        run_step "$s"
-    done
-    exit 0
-fi
+Parts, in this order (each can run at a different time):
+  download-models   website keeps running
+                    steps: ${PART_DOWNLOAD_MODELS[*]}
+  rebuild-app       website offline ~5-15 min
+                    steps: ${PART_REBUILD_APP[*]}
+  run-pipeline      ~1 h or more, runs in the background
+                    steps: ${PART_RUN_PIPELINE[*]}
 
-echo "PsyNamic revision deployment - log: $LOG"
-for s in "${STEPS[@]}"; do
-    if [[ "$s" == "check" ]]; then run_step check; continue; fi
-    printf '\n'
-    if confirm "Next step: '$s'. Run it?"; then
-        run_step "$s"   # no `|| ...` here: that would switch off `set -e` inside the step
-    else
-        echo "    Skipped '$s'."
-    fi
+Single steps (to re-run one): ${STEPS[*]}
+EOF
+}
+
+# Expand parts into steps and validate everything before anything runs.
+todo=()
+for a in "$@"; do
+    case "$a" in
+        download-models) todo+=("${PART_DOWNLOAD_MODELS[@]}") ;;
+        rebuild-app)     todo+=("${PART_REBUILD_APP[@]}") ;;
+        run-pipeline)    todo+=("${PART_RUN_PIPELINE[@]}") ;;
+        -h|--help)       usage; exit 0 ;;
+        *) [[ " ${STEPS[*]} " == *" $a "* ]] || { echo "Unknown part or step '$a'."; echo; usage; exit 2; }
+           todo+=("$a") ;;
+    esac
 done
-say "Done. Log: $LOG"
+[[ ${#todo[@]} -gt 0 ]] || { usage; exit 0; }
+
+mkdir -p "$BACKUP_DIR"
+LOG="$BACKUP_DIR/deploy_revision_${TS}.log"
+exec > >(tee -a "$LOG") 2>&1
+echo "PsyNamic revision deployment: $* - log: $LOG"
+
+for s in "${todo[@]}"; do
+    "step_$s"   # no `|| ...` here: that would switch off `set -e` inside the step
+done
+say "Done: $*. Log: $LOG"
