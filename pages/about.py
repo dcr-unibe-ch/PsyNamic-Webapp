@@ -332,7 +332,7 @@ def about_layout():
             html.H1("About PsyNamic"),
 
             html.P(
-                "PsyNamic is an automated living systematic review of clinical research "
+                "PsyNamic is an automated living evidence synthesis of clinical research "
                 "on psychedelic therapies for psychiatric disorders. It continuously "
                 "retrieves newly published studies and uses language models to extract "
                 "and structure key information such as study design, substances, "

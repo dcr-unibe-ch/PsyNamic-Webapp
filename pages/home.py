@@ -41,7 +41,7 @@ def home_layout():
             html.H1(['Welcome to ', html.B('PsyNamic')]),
             html.H1(),
         ]),
-        html.H3('A Living Systematic Review of Psychedelic Therapy in Psychiatric Disorders', style={
+        html.H3('A Living Evidence Synthesis of Psychedelic Therapy in Psychiatric Disorders', style={
                 'margin-bottom': '30px'}),
         # html.Img(src="assets/pipeline.png",
         #          style={'width': '80%', 'margin-bottom': '30px', 'display': 'block'}),
