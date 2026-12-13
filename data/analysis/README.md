@@ -1,6 +1,6 @@
 # Seed and analysis data
 
-Files used to build the initial database ([pipeline/init_db.sh](../../pipeline/init_db.sh)) and for the manuscript analysis ([analysis/analysis_pubmed_new.ipynb](../../analysis/analysis_pubmed_new.ipynb)).
+Files used to build the initial database ([pipeline/init_db.sh](../../pipeline/init_db.sh)) and for the manuscript analysis (`analysis/analysis_pubmed_new_post_revision.ipynb` in the PsyNamic repository).
 
 Rows are records. Studies are linked across files by `id`. ASReview records use their ASReview `id`, and PubMed records use the PMID.
 

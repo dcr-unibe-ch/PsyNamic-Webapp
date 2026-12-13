@@ -1,6 +1,7 @@
 
 
 import os
+import sys
 import pandas as pd
 from sqlalchemy import text
 from .queries import engine
@@ -85,9 +86,10 @@ def export_study_data(outfile: str) -> str:
 
 
 if __name__ == "__main__":
-    export_classification_data("analysis/export/classification_data.csv")
-    export_dosage_data("analysis/export/dosage_data.csv")
-    export_study_data("analysis/export/study_data.csv")
-    export_ner_data("analysis/export/ner_data.csv")
-    export_classification_data("analysis/export/classification_data_2025.csv", initial_dataset=True)
-    export_dosage_data("analysis/export/dosage_data_2025.csv", initial_dataset=True)
+    outdir = sys.argv[1]
+    export_classification_data(f"{outdir}/classification_data.csv")
+    export_dosage_data(f"{outdir}/dosage_data.csv")
+    export_study_data(f"{outdir}/study_data.csv")
+    export_ner_data(f"{outdir}/ner_data.csv")
+    export_classification_data(f"{outdir}/classification_data_2025.csv", initial_dataset=True)
+    export_dosage_data(f"{outdir}/dosage_data_2025.csv", initial_dataset=True)

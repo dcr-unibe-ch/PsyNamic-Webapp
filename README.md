@@ -574,7 +574,6 @@ The repository is organized as follows:
 
 | Directory/File | Description |
 |----------------|-------------|
-| analysis | Contains scripts for data analysis for the publication |
 | assets | Contains static assets such as images and CSS files |
 | callbacks | Contains Dash callbacks for the web application |
 | components | Contains reusable Dash components |
@@ -583,8 +582,9 @@ The repository is organized as follows:
 | pipeline | Contains the prediction pipeline scripts and models |
 | styles | Contains color script |
 | test | Contains test scripts for mainly the data processing |
-| validation | Contains the scripts for validating the pubmed fetch pipeline |
 | .env.copy | Example environment variable file |
 | app.py | Main entry point for the Dash application |
 
 Also consult Readme files in the subdirectories for more details.
+
+The manuscript analysis and the validation of the PubMed fetch pipeline are in the PsyNamic repository (`analysis/`, `validation/`), which includes this repository as a submodule.
