@@ -646,7 +646,7 @@ def get_all_tasks() -> list[str]:
 def get_all_labels(task: str) -> list[str]:
     """Return labels in the order defined in model_paths.json."""
     if task == "Number of Participants":
-        return ["1-20", "21-40", "41-60", "61-80", "81-100", "101-199", "200-499", "500-999", "≥1000", "Unknown", "Not applicable"]
+        return ["1-20", "21-40", "41-60", "61-80", "81-100", "100-199", "200-499", "500-999", "≥1000", "Unknown", "Not applicable"]
     elif task in LABEL_ORDER:
         return [display_label(l) for l in LABEL_ORDER[task]]
 

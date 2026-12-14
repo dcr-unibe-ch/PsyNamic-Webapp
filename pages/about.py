@@ -455,11 +455,11 @@ def about_layout():
                             ]),
 
                             html.P(
-                                "While all newly added studies come from PubMed, a smaller subset of "
-                                "approximately 960 studies was manually collected and annotated during "
-                                "model development. These studies were retrieved from multiple databases, "
-                                "including Embase, Medline, Cochrane Trials (CENTRAL), PsycInfo, Scopus, "
-                                "and Web of Science."
+                                "While all newly added studies come from PubMed, the initial set of about "
+                                "3,300 relevant studies was manually screened from a search of six databases "
+                                "up to 5 January 2024: Embase, Medline, Cochrane Trials (CENTRAL), PsycInfo, "
+                                "Scopus, and Web of Science. About 960 of these were also annotated manually "
+                                "during model development."
                             ),
                         ]
                     ),
@@ -520,8 +520,10 @@ def about_layout():
                                     reference_number(3),
                                     ", BioBERT",
                                     reference_number(4),
-                                    " and BioLinkBERT",
+                                    ", BioLinkBERT",
                                     reference_number(5),
+                                    " and ClinicalBERT",
+                                    reference_number(6),
                                     ") are pre-trained on scientific and biomedical literature, making them particularly effective for understanding domain-specific terminology and concepts relevant to clinical research."
                                 ]
                             ),
@@ -535,8 +537,8 @@ def about_layout():
                     dbc.AccordionItem(
                         title="How were the models trained?",
                         children=[
-                            html.P("The models were trained using a manually annotated dataset. In January 2024, a comprehensive literature search was conducted across multiple databases, including Embase, Medline, Cochrane Trials (CENTRAL), PsycInfo, Scopus, to identify studies on psychedelic therapies."),
-                            html.P("Approximately 5,600 studies were manually screened for relevance. These studies were used to train a model that classifies publications as relevant or irrelevant. From the relevant studies, around 960 were randomly selected and manually annotated in detail by at least two medical professionals to ensure annotation quality."),
+                            html.P("The models were trained using a manually annotated dataset. A comprehensive literature search up to 5 January 2024 was conducted across six databases (Embase, Medline, Cochrane Trials (CENTRAL), PsycInfo, Scopus, and Web of Science) to identify studies on psychedelic therapies."),
+                            html.P("Approximately 5,600 studies were manually screened for relevance. These studies were used to train a model that classifies publications as relevant or irrelevant. From the relevant studies, around 960 were randomly selected and manually annotated in detail by two medical professionals to ensure annotation quality."),
                             html.P("The annotated dataset was then split into training, validation, and test sets. For each task, several biomedical variants of BERT were fine-tuned on the training data, and the variant that performed best on the validation set was selected. For tasks where a study can have several labels (e.g., multiple substances), the decision threshold was also tuned on the validation set. The test set was used only once, to evaluate the selected models with their final thresholds.")
                         ]
                     ),
@@ -676,6 +678,13 @@ def about_layout():
                                 "Yasunaga et al.",
                                 "Annual Meeting of the Association for Computational Linguistics",
                                 2022
+                            ),
+                            reference(
+                                6,
+                                "ClinicalBERT: Modeling Clinical Notes and Predicting Hospital Readmission",
+                                "Huang et al.",
+                                "arXiv",
+                                2020
                             ),
 
                         ]

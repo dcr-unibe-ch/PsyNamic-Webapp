@@ -31,7 +31,7 @@ def contact_layout():
                         "Is something not working as expected? Please report bugs by opening up an issue on ",
                         html.A(
                             "GitHub",
-                            href="https://github.com/Ineichen-Group/PsyNamic-Webapp/issues",
+                            href="https://github.com/dcr-unibe-ch/PsyNamic-Webapp/issues",
                             target="_blank",
                             className="text-primary",
                         ),
